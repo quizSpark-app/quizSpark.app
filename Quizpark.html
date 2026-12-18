@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizSpark — Online Quiz Application</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea, #764ba2, #ff6b9d, #ffa751);
+      background-size: 300% 300%;
+      animation: gradientMove 12s ease infinite;
+      color: #1f2937;
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      border-radius: 24px;
+      padding: 34px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+      animation: popIn 0.45s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .hidden { display: none !important; }
+
+    /* Brand & Headings */
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6366f1, #ec4899);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #4f46e5, #db2777);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #6b7280;
+      font-size: 0.96rem;
+      margin-bottom: 24px;
+    }
+
+    /* Form Controls */
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+      color: #374151;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 13px 16px;
+      border: 2px solid #e5e7eb;
+      border-radius: 14px;
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .field input:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.14);
+    }
+
+    .error {
+      color: #dc2626;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      min-height: 20px;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 14px 22px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(90deg, #6366f1, #ec4899);
+      box-shadow: 0 10px 24px rgba(99, 102, 241, 0.35);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(236, 72, 153, 0.35);
+    }
+
+    .btn:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: linear-gradient(90deg, #0ea5e9, #10b981);
+      box-shadow: 0 10px 24px rgba(14, 165, 233, 0.3);
+      margin-top: 12px;
+    }
+
+    /* Quiz Header & Timer */
+    .quiz-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .user-pill {
+      background: #f3f4f6;
+      color: #4f46e5;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
+    .timer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      background: #eef2ff;
+      color: #4338ca;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .timer.warning {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .timer.danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      animation: pulse 0.9s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6366f1, #ec4899, #f59e0b);
+      transition: width 0.35s ease;
+    }
+
+    .q-meta {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #7c3aed;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .question-text {
+      font-size: 1.24rem;
+      font-weight: 700;
+      line-height: 1.45;
+      color: #111827;
+      margin-bottom: 20px;
+    }
+
+    .options {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 14px 16px;
+      text-align: left;
+      border: 2px solid #e5e7eb;
+      border-radius: 14px;
+      background: #fff;
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: #1f2937;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .option:hover {
+      border-color: #8b5cf6;
+      background: #f5f3ff;
+      transform: translateX(4px);
+    }
+
+    .option.selected {
+      border-color: #6366f1;
+      background: linear-gradient(90deg, #eef2ff, #fdf2f8);
+      color: #4338ca;
+    }
+
+    .opt-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      background: #e5e7eb;
+      font-weight: 800;
+      font-size: 0.84rem;
+      flex-shrink: 0;
+    }
+
+    .option.selected .opt-letter {
+      background: #6366f1;
+      color: #fff;
+    }
+
+    .quiz-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    /* Result Analysis */
+    .result-hero {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .score-ring {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: conic-gradient(#10b981 0deg, #e5e7eb 0deg);
+    }
+
+    .score-inner {
+      width: 102px;
+      height: 102px;
+      border-radius: 50%;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .score-inner strong {
+      font-size: 1.55rem;
+      color: #111827;
+    }
+
+    .score-inner span {
+      font-size: 0.78rem;
+      color: #6b7280;
+      font-weight: 600;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .stat-box {
+      padding: 14px 10px;
+      border-radius: 14px;
+      text-align: center;
+      color: #fff;
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .stat-box span {
+      font-size: 0.76rem;
+      opacity: 0.92;
+      font-weight: 600;
+    }
+
+    .stat-correct { background: linear-gradient(135deg, #10b981, #059669); }
+    .stat-wrong   { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+    .stat-skip    { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .stat-time    { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+
+    .review-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      color: #1f2937;
+    }
+
+    .review-list {
+      max-height: 250px;
+      overflow-y: auto;
+      display: grid;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-right: 4px;
+    }
+
+    .review-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      border-left: 5px solid #e5e7eb;
+      background: #f9fafb;
+    }
+
+    .review-item.correct { border-left-color: #10b981; background: #ecfdf5; }
+    .review-item.wrong   { border-left-color: #f43f5e; background: #fff1f2; }
+    .review-item.skipped { border-left-color: #f59e0b; background: #fffbeb; }
+
+    .review-item .rq { font-weight: 700; margin-bottom: 4px; color: #111827; }
+    .review-item .ra { color: #374151; }
+
+    @media (max-width: 560px) {
+      .card { padding: 22px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SCREEN 1: USER LOGIN -->
+  <section id="loginScreen" class="card">
+    <span class="badge">Java Micro Project</span>
+    <h1>QuizSpark Online Quiz</h1>
+    <p class="subtitle">Log in to test your Java & Computer Science fundamentals. You have <strong>10 questions</strong> and <strong>2 minutes</strong> on the timer.</p>
+
+    <div class="field">
+      <label for="username">Full Name</label>
+      <input type="text" id="username" placeholder="e.g., Ananya Sharma" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="email">Email or Roll Number</label>
+      <input type="text" id="email" placeholder="e.g., 24CS014 or ananya@college.edu" autocomplete="off" />
+    </div>
+    <p id="loginError" class="error"></p>
+    <button class="btn" id="startBtn">Start Quiz →</button>
+  </section>
+
+  <!-- SCREEN 2: QUIZ QUESTIONS & TIMER -->
+  <section id="quizScreen" class="card hidden">
+    <div class="quiz-top">
+      <div class="user-pill" id="userDisplay">Student</div>
+      <div class="timer" id="timerBox">⏱ <span id="timeLeft">02:00</span></div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="q-meta" id="questionMeta">Question 1 of 10</div>
+    <div class="question-text" id="questionText">Loading question...</div>
+
+    <div class="options" id="optionsBox"></div>
+
+    <div class="quiz-actions">
+      <button class="btn" id="prevBtn" style="background: #6b7280; box-shadow: none;">← Back</button>
+      <button class="btn" id="nextBtn">Next →</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: RESULT ANALYSIS -->
+  <section id="resultScreen" class="card hidden">
+    <div class="result-hero">
+      <span class="badge">Result Analysis</span>
+      <div class="score-ring" id="scoreRing">
+        <div class="score-inner">
+          <strong id="scorePercent">0%</strong>
+          <span id="scoreFraction">0 / 10</span>
+        </div>
+      </div>
+      <h1 id="resultHeading">Great Effort!</h1>
+      <p class="subtitle" id="resultSubtitle">Performance summary</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box stat-correct">
+        <strong id="statCorrect">0</strong>
+        <span>Correct</span>
+      </div>
+      <div class="stat-box stat-wrong">
+        <strong id="statWrong">0</strong>
+        <span>Wrong</span>
+      </div>
+      <div class="stat-box stat-skip">
+        <strong id="statSkipped">0</strong>
+        <span>Skipped</span>
+      </div>
+      <div class="stat-box stat-time">
+        <strong id="statTime">0s</strong>
+        <span>Time Used</span>
+      </div>
+    </div>
+
+    <div class="review-title">Answer Review</div>
+    <div class="review-list" id="reviewList"></div>
+
+    <button class="btn" id="retryBtn">Retake Quiz</button>
+    <button class="btn btn-secondary" id="logoutBtn">Switch User / Login</button>
+  </section>
+
+  <script>
+    const TOTAL_TIME_SECONDS = 120; // 2 minutes
+
+    const questions = [
+      {
+        q: "Which keyword is used to inherit a class in Java?",
+        options: ["implements", "extends", "inherits", "super"],
+        answer: 1
+      },
+      {
+        q: "What is the default value of an int instance variable in Java?",
+        options: ["null", "1", "0", "undefined"],
+        answer: 2
+      },
+      {
+        q: "Which of these is NOT a Java primitive data type?",
+        options: ["boolean", "char", "String", "double"],
+        answer: 2
+      },
+      {
+        q: "Which method is the entry point of a standalone Java program?",
+        options: ["start()", "run()", "main()", "init()"],
+        answer: 2
+      },
+      {
+        q: "Which block always executes whether an exception occurs or not?",
+        options: ["try", "catch", "throw", "finally"],
+        answer: 3
+      },
+      {
+        q: "What does JVM stand for?",
+        options: ["Java Visual Machine", "Java Virtual Machine", "Java Verified Module", "Java Variable Manager"],
+        answer: 1
+      },
+      {
+        q: "Which collection class does NOT allow duplicate elements?",
+        options: ["ArrayList", "LinkedList", "HashSet", "Vector"],
+        answer: 2
+      },
+      {
+        q: "Which operator is used to compare two primitive values for equality?",
+        options: ["=", "==", "===", "equals"],
+        answer: 1
+      },
+      {
+        q: "What is the size of an int in Java?",
+        options: ["2 bytes", "4 bytes", "8 bytes", "Depends on OS"],
+        answer: 1
+      },
+      {
+        q: "Which OOP concept allows a subclass to provide a specific implementation of a parent method?",
+        options: ["Encapsulation", "Method Overriding", "Abstraction", "Method Hiding"],
+        answer: 1
+      }
+    ];
+
+    const letters = ["A", "B", "C", "D"];
+
+    let currentIndex = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+    let timeRemaining = TOTAL_TIME_SECONDS;
+    let timerInterval = null;
+    let currentUser = { name: "", email: "" };
+
+    // Elements
+    const loginScreen = document.getElementById("loginScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const resultScreen = document.getElementById("resultScreen");
+
+    const usernameInput = document.getElementById("username");
+    const emailInput = document.getElementById("email");
+    const loginError = document.getElementById("loginError");
+
+    const userDisplay = document.getElementById("userDisplay");
+    const timerBox = document.getElementById("timerBox");
+    const timeLeftEl = document.getElementById("timeLeft");
+    const progressFill = document.getElementById("progressFill");
+    const questionMeta = document.getElementById("questionMeta");
+    const questionText = document.getElementById("questionText");
+    const optionsBox = document.getElementById("optionsBox");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startQuiz() {
+      const name = usernameInput.value.trim();
+      const email = emailInput.value.trim();
+
+      if (!name || !email) {
+        loginError.textContent = "Please enter both your name and email / roll number.";
+        return;
+      }
+
+      loginError.textContent = "";
+      currentUser = { name, email };
+      userDisplay.textContent = `${name} (${email})`;
+
+      currentIndex = 0;
+      userAnswers = new Array(questions.length).fill(null);
+      timeRemaining = TOTAL_TIME_SECONDS;
+
+      loginScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+
+      renderQuestion();
+      startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timeRemaining--;
+        updateTimerUI();
+
+        if (timeRemaining <= 0) {
+          clearInterval(timerInterval);
+          finishQuiz(true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      timeLeftEl.textContent = formatTime(timeRemaining);
+      timerBox.classList.remove("warning", "danger");
+      if (timeRemaining <= 20) {
+        timerBox.classList.add("danger");
+      } else if (timeRemaining <= 45) {
+        timerBox.classList.add("warning");
+      }
+    }
+
+    function renderQuestion() {
+      const item = questions[currentIndex];
+      questionMeta.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+      questionText.textContent = item.q;
+      progressFill.style.width = `${((currentIndex + 1) / questions.length) * 100}%`;
+
+      optionsBox.innerHTML = "";
+      item.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "option" + (userAnswers[currentIndex] === i ? " selected" : "");
+        btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => {
+          userAnswers[currentIndex] = i;
+          renderQuestion();
+        };
+        optionsBox.appendChild(btn);
+      });
+
+      prevBtn.style.visibility = currentIndex === 0 ? "hidden" : "visible";
+      nextBtn.textContent = currentIndex === questions.length - 1 ? "Submit Quiz ✓" : "Next →";
+    }
+
+    function finishQuiz(autoSubmitted = false) {
+      clearInterval(timerInterval);
+
+      let correct = 0;
+      let wrong = 0;
+      let skipped = 0;
+
+      const reviewList = document.getElementById("reviewList");
+      reviewList.innerHTML = "";
+
+      questions.forEach((item, idx) => {
+        const chosen = userAnswers[idx];
+        const div = document.createElement("div");
+
+        if (chosen === null) {
+          skipped++;
+          div.className = "review-item skipped";
+          div.innerHTML = `
+            <div class="rq">Q${idx + 1}: ${item.q}</div>
+            <div class="ra">Skipped • Correct answer: <strong>${item.options[item.answer]}</strong></div>
+          `;
+        } else if (chosen === item.answer) {
+          correct++;
+          div.className = "review-item correct";
+          div.innerHTML = `
+            <div class="rq">Q${idx + 1}: ${item.q}</div>
+            <div class="ra">Your answer: <strong>${item.options[chosen]}</strong> ✓</div>
+          `;
+        } else {
+          wrong++;
+          div.className = "review-item wrong";
+          div.innerHTML = `
+            <div class="rq">Q${idx + 1}: ${item.q}</div>
+            <div class="ra">Your answer: <strong>${item.options[chosen]}</strong> ✗ • Correct: <strong>${item.options[item.answer]}</strong></div>
+          `;
+        }
+
+        reviewList.appendChild(div);
+      });
+
+      const percent = Math.round((correct / questions.length) * 100);
+      const timeUsed = TOTAL_TIME_SECONDS - Math.max(0, timeRemaining);
+
+      document.getElementById("scorePercent").textContent = `${percent}%`;
+      document.getElementById("scoreFraction").textContent = `${correct} / ${questions.length}`;
+      document.getElementById("statCorrect").textContent = correct;
+      document.getElementById("statWrong").textContent = wrong;
+      document.getElementById("statSkipped").textContent = skipped;
+      document.getElementById("statTime").textContent = `${timeUsed}s`;
+
+      const ringColor = percent >= 70 ? "#10b981" : percent >= 40 ? "#f59e0b" : "#f43f5e";
+      const degrees = (percent / 100) * 360;
+      document.getElementById("scoreRing").style.background =
+        `conic-gradient(${ringColor} ${degrees}deg, #e5e7eb ${degrees}deg)`;
+
+      let gradeMsg = "Needs Practice — Keep Going!";
+      if (percent >= 80) gradeMsg = "Excellent Performance!";
+      else if (percent >= 50) gradeMsg = "Good Job!";
+
+      document.getElementById("resultHeading").textContent = gradeMsg;
+      document.getElementById("resultSubtitle").textContent =
+        `${currentUser.name} (${currentUser.email})` + (autoSubmitted ? " • Time expired (Auto-submitted)" : "");
+
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+    }
+
+    // Event Listeners
+    document.getElementById("startBtn").addEventListener("click", startQuiz);
+    prevBtn.addEventListener("click", () => {
+      if (currentIndex > 0) {
+        currentIndex--;
+        renderQuestion();
+      }
+    });
+    nextBtn.addEventListener("click", () => {
+      if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      } else {
+        finishQuiz(false);
+      }
+    });
+    document.getElementById("retryBtn").addEventListener("click", () => {
+      currentIndex = 0;
+      userAnswers = new Array(questions.length).fill(null);
+      timeRemaining = TOTAL_TIME_SECONDS;
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      renderQuestion();
+      startTimer();
+    });
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      clearInterval(timerInterval);
+      resultScreen.classList.add("hidden");
+      loginScreen.classList.remove("hidden");
+    });
+  </script>
+</body>
+</html>
